@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private player profile and saved game progression in Algiers 16.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "description": "Player chosen display nickname.",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Private Google account email.",
+          "maxLength": 160
+        },
+        "moneyDzd": {
+          "type": "integer",
+          "description": "Player cash balance in Algerian Dinars."
+        },
+        "loveMeter": {
+          "type": "integer",
+          "description": "Relationship love level from 0 to 100."
+        },
+        "activeVehicleId": {
+          "type": "string",
+          "description": "ID of currently equipped bike or car.",
+          "maxLength": 48,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownedVehicles": {
+          "type": "array",
+          "description": "Bounded list of owned vehicle IDs (max 20)."
+        },
+        "activeWeaponId": {
+          "type": "string",
+          "description": "ID of currently equipped black-market weapon.",
+          "maxLength": 48,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownedWeapons": {
+          "type": "array",
+          "description": "Bounded list of owned weapon IDs (max 12)."
+        },
+        "bestScore": {
+          "type": "integer",
+          "description": "Highest leaderboard score achieved."
+        },
+        "escapesCompleted": {
+          "type": "integer",
+          "description": "Number of completed police escapes."
+        },
+        "crimesCommitted": {
+          "type": "integer",
+          "description": "Total street robberies or crimes committed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "nickname",
+        "moneyDzd",
+        "loveMeter",
+        "activeVehicleId",
+        "ownedVehicles",
+        "activeWeaponId",
+        "ownedWeapons",
+        "bestScore",
+        "escapesCompleted",
+        "crimesCommitted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public top-players ranking entry containing zero PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "description": "Public player nickname shown in top leaderboard.",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "score": {
+          "type": "integer",
+          "description": "Ranking score points."
+        },
+        "moneyDzd": {
+          "type": "integer",
+          "description": "Reported DZD balance."
+        },
+        "escapesCompleted": {
+          "type": "integer",
+          "description": "Total escapes completed."
+        },
+        "activeVehicleName": {
+          "type": "string",
+          "description": "Display name of showcase vehicle.",
+          "maxLength": 48
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "nickname",
+        "score",
+        "moneyDzd",
+        "escapesCompleted",
+        "activeVehicleName",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private player saves and account profile (strictly owner-only read/write, PII isolated)."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public leaderboard ranking entries with zero PII (bounded list reads, owner-only write matching UID)."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "الجزائر 16 — Algiers 16",
+  "description": "لعبة عالم مفتوح ثلاثية الأبعاد في الجزائر العاصمة: مقام الشهيد، القصبة، البريد المركزي، دراجات وسيارات، مطاردات شرطة، محادثات ذكاء اصطناعي بالدارجة، وقائمة متصدرين.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

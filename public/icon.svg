@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d2336" />
+      <stop offset="60%" stop-color="#1c3f59" />
+      <stop offset="100%" stop-color="#e39c52" />
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffd580" />
+      <stop offset="100%" stop-color="#ea7d3d" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)" />
+  <circle cx="256" cy="248" r="118" fill="url(#sun)" opacity="0.92" />
+  <!-- Bay of Algiers horizon -->
+  <path d="M0 330 Q128 316 256 326 T512 322 L512 512 L0 512 Z" fill="#0b1f2e" />
+  <path d="M0 342 Q180 356 320 338 T512 346 L512 512 L0 512 Z" fill="#102a3d" opacity="0.8" />
+  <!-- Maqam Echahid 3 iconic palm fronds -->
+  <path d="M256 90 C235 160 198 250 184 328 L216 328 C228 260 248 188 256 126 Z" fill="#f6f1e6" />
+  <path d="M256 90 C277 160 314 250 328 328 L296 328 C284 260 264 188 256 126 Z" fill="#dfd5c2" />
+  <path d="M242 135 L270 135 L278 328 L234 328 Z" fill="#ece5d6" />
+  <rect x="249" y="108" width="14" height="220" fill="#c7bc9f" opacity="0.65" />
+  <!-- Numeral 16 -->
+  <text x="256" y="452" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="96" fill="#f6f1e6" letter-spacing="4">16</text>
+  <rect x="148" y="370" width="216" height="4" rx="2" fill="#e6a84c" opacity="0.9" />
+</svg>

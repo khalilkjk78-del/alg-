@@ -1,0 +1,174 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Hardened Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 48));
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data) {
+      return data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == request.auth.uid
+        && data.nickname is string
+        && data.nickname.size() >= 2
+        && data.nickname.size() <= 24
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && data.moneyDzd is int
+        && data.moneyDzd >= 0
+        && data.moneyDzd <= 100000000
+        && data.loveMeter is int
+        && data.loveMeter >= 0
+        && data.loveMeter <= 100
+        && data.activeVehicleId is string
+        && data.activeVehicleId.size() >= 1
+        && data.activeVehicleId.size() <= 48
+        && data.activeVehicleId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidBoundedStringList(data.ownedVehicles, 20)
+        && data.activeWeaponId is string
+        && data.activeWeaponId.size() >= 1
+        && data.activeWeaponId.size() <= 48
+        && data.activeWeaponId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidBoundedStringList(data.ownedWeapons, 12)
+        && data.bestScore is int
+        && data.bestScore >= 0
+        && data.bestScore <= 10000000
+        && data.escapesCompleted is int
+        && data.escapesCompleted >= 0
+        && data.escapesCompleted <= 100000
+        && data.crimesCommitted is int
+        && data.crimesCommitted >= 0
+        && data.crimesCommitted <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: LeaderboardEntry (Zero PII)
+    function isValidLeaderboardEntry(data) {
+      return data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == request.auth.uid
+        && data.nickname is string
+        && data.nickname.size() >= 2
+        && data.nickname.size() <= 24
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 10000000
+        && data.moneyDzd is int
+        && data.moneyDzd >= 0
+        && data.moneyDzd <= 100000000
+        && data.escapesCompleted is int
+        && data.escapesCompleted >= 0
+        && data.escapesCompleted <= 100000
+        && data.activeVehicleName is string
+        && data.activeVehicleName.size() >= 1
+        && data.activeVehicleName.size() <= 48
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private User Profiles (Strict Owner-Only, PII Isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && incoming().keys().hasAll([
+          'uid', 'nickname', 'moneyDzd', 'loveMeter',
+          'activeVehicleId', 'ownedVehicles', 'activeWeaponId', 'ownedWeapons',
+          'bestScore', 'escapesCompleted', 'crimesCommitted', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'uid', 'nickname', 'email', 'moneyDzd', 'loveMeter',
+          'activeVehicleId', 'ownedVehicles', 'activeWeaponId', 'ownedWeapons',
+          'bestScore', 'escapesCompleted', 'crimesCommitted', 'createdAt', 'updatedAt'
+        ])
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nickname', 'moneyDzd', 'loveMeter',
+          'activeVehicleId', 'ownedVehicles', 'activeWeaponId', 'ownedWeapons',
+          'bestScore', 'escapesCompleted', 'crimesCommitted', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // Public Leaderboard (Zero PII, Bounded Queries, Owner-Only Writes)
+    match /leaderboard/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if request.query.limit <= 50;
+
+      allow create: if isValidId(entryId)
+        && isOwner(entryId)
+        && incoming().keys().hasAll([
+          'uid', 'nickname', 'score', 'moneyDzd',
+          'escapesCompleted', 'activeVehicleName', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'uid', 'nickname', 'score', 'moneyDzd',
+          'escapesCompleted', 'activeVehicleName', 'createdAt', 'updatedAt'
+        ])
+        && isValidLeaderboardEntry(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(entryId)
+        && isOwner(entryId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nickname', 'score', 'moneyDzd', 'escapesCompleted', 'activeVehicleName', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}
